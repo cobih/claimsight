@@ -323,7 +323,7 @@ const corolla: Claim = {
       at: "2026-08-03T09:14:36Z",
       actor: "ClaimSight",
       actorRole: "System",
-      summary: "Assessment generated — 3 panels assessed, 6 cost lines retrieved",
+      summary: "AI completed assessment — 3 panels assessed, 6 cost lines retrieved",
       detail: "Time to first estimate: 16.6s",
       meta: {
         "Vision model": "cs-vision-2.3.1",
@@ -337,7 +337,7 @@ const corolla: Claim = {
       at: "2026-08-03T09:14:37Z",
       actor: "ClaimSight",
       actorRole: "System",
-      summary: "Routed to straight-through settlement",
+      summary: "Routing policy applied — Ready for approval",
       detail:
         "All lines at or above the 90% confidence threshold; £508.99 within the £1,500 straight-through value limit; evidence complete.",
       meta: {

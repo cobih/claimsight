@@ -412,7 +412,7 @@ function ClaimActions({ claim }: { claim: Claim }) {
           className="inline-flex items-center gap-1.5 border border-teal bg-teal px-3 py-1.5 text-[12px] font-medium text-white transition-all duration-150 hover:bg-teal-deep active:scale-[0.97]"
         >
           <Check className="size-3.5" strokeWidth={2.5} />
-          Authorise settlement
+          Approve estimate
         </button>
       )}
       {claim.status !== "escalated" && (
@@ -421,7 +421,7 @@ function ClaimActions({ claim }: { claim: Claim }) {
           className="inline-flex items-center gap-1.5 border border-rule-strong bg-paper px-3 py-1.5 text-[12px] font-medium text-ink transition-all duration-150 hover:bg-shell active:scale-[0.97]"
         >
           <ShieldAlert className="size-3.5" strokeWidth={2.5} />
-          Escalate
+          Send to senior adjuster
         </button>
       )}
       {missingViews.length > 0 && (
@@ -430,7 +430,7 @@ function ClaimActions({ claim }: { claim: Claim }) {
           className="inline-flex items-center gap-1.5 border border-rule-strong bg-paper px-3 py-1.5 text-[12px] font-medium text-ink transition-all duration-150 hover:bg-shell active:scale-[0.97]"
         >
           <Camera className="size-3.5" strokeWidth={2.5} />
-          Request photographs
+          Request more photos
         </button>
       )}
 
@@ -439,22 +439,22 @@ function ClaimActions({ claim }: { claim: Claim }) {
         <DialogContent className="max-w-lg rounded-none border-rule bg-paper p-0">
           <DialogHeader className="border-b border-rule px-5 py-4">
             <DialogTitle className="text-[15px] font-semibold text-ink">
-              Authorise settlement — {claim.reference}
+              Approve estimate — {claim.reference}
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed text-ink-mute">
               Recorded against the claim with your name, the policy version in force and the
-              estimate total at the moment of authorisation.
+              estimate total at the moment of approval.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 px-5 py-4">
             <div className="flex items-baseline justify-between border border-rule bg-shell px-3 py-2.5">
-              <span className="eyebrow-mute">Gross settlement</span>
+              <span className="eyebrow-mute">Gross estimate</span>
               <span className="fig text-[15px] font-semibold text-ink">
                 {formatGbp(claim.totals.gross)}
               </span>
             </div>
             <div>
-              <label className="eyebrow-mute mb-1.5 block">Note (optional)</label>
+              <label className="eyebrow-mute mb-1.5 block">Comments (optional)</label>
               <Textarea
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
@@ -474,14 +474,14 @@ function ClaimActions({ claim }: { claim: Claim }) {
             <button
               onClick={() => {
                 authoriseClaim(claim.id, note.trim() || undefined);
-                toast.success(`${claim.reference} authorised`, {
-                  description: `${formatGbp(claim.totals.gross)} settlement recorded in the assessment trail.`,
+                toast.success(`${claim.reference} estimate approved`, {
+                  description: `${formatGbp(claim.totals.gross)} estimate approved and recorded in the audit trail.`,
                 });
                 close();
               }}
               className="border border-teal bg-teal px-3 py-1.5 text-[12px] font-medium text-white transition-all duration-150 hover:bg-teal-deep active:scale-[0.97]"
             >
-              Confirm authorisation
+              Approve estimate
             </button>
           </div>
         </DialogContent>
@@ -492,11 +492,10 @@ function ClaimActions({ claim }: { claim: Claim }) {
         <DialogContent className="max-w-lg rounded-none border-rule bg-paper p-0">
           <DialogHeader className="border-b border-rule px-5 py-4">
             <DialogTitle className="text-[15px] font-semibold text-ink">
-              Escalate to senior adjuster — {claim.reference}
+              Send to senior adjuster — {claim.reference}
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed text-ink-mute">
-              A reason is mandatory. Escalations without a stated reason cannot be reviewed
-              for policy calibration later.
+              A reason is required to send a claim for senior review.
             </DialogDescription>
           </DialogHeader>
           <div className="px-5 py-4">
@@ -505,7 +504,7 @@ function ClaimActions({ claim }: { claim: Claim }) {
               value={note}
               onChange={(e) => setNote(e.target.value)}
               rows={4}
-              placeholder="State what you believe the automated assessment has missed or mis-scoped."
+              placeholder="State what requires senior review."
               className="rounded-none border-rule text-[13px]"
             />
             <p className="mt-1.5 text-[10px] text-ink-mute">
@@ -525,14 +524,14 @@ function ClaimActions({ claim }: { claim: Claim }) {
               disabled={note.trim().length < 10}
               onClick={() => {
                 escalateClaim(claim.id, note.trim());
-                toast.success(`${claim.reference} escalated`, {
-                  description: "Reassigned to a senior adjuster with your reason attached.",
+                toast.success(`${claim.reference} sent to senior adjuster`, {
+                  description: "Reassigned for senior review.",
                 });
                 close();
               }}
               className="border border-fail bg-fail px-3 py-1.5 text-[12px] font-medium text-white transition-all duration-150 hover:opacity-90 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Escalate claim
+              Send to senior adjuster
             </button>
           </div>
         </DialogContent>
@@ -543,7 +542,7 @@ function ClaimActions({ claim }: { claim: Claim }) {
         <DialogContent className="max-w-lg rounded-none border-rule bg-paper p-0">
           <DialogHeader className="border-b border-rule px-5 py-4">
             <DialogTitle className="text-[15px] font-semibold text-ink">
-              Request further photographs — {claim.reference}
+              Request more photos — {claim.reference}
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed text-ink-mute">
               The request names the exact views the assessment could not obtain, so the

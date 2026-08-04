@@ -119,29 +119,29 @@ export function ConfidenceFigure({
         </div>
         <div className="px-3.5 py-3">
           <dl className="mb-2.5 space-y-0 border-b border-rule pb-2.5">
-            <ComponentRow label="Panel detection" value={components.panelDetection} />
-            <ComponentRow label="Damage classification" value={components.damageClassification} />
-            <ComponentRow label="Evidence completeness" value={components.evidenceCompleteness} />
+            <ComponentRow label="Panel identified" value={components.panelDetection} />
+            <ComponentRow label="Damage identified" value={components.damageClassification} />
+            <ComponentRow label="Required photos received" value={components.evidenceCompleteness} />
             <div className="mt-1.5 flex items-baseline justify-between border-t border-rule pt-1.5">
-              <dt className="text-[11px] font-medium text-ink">Calibrated confidence</dt>
+              <dt className="text-[11px] font-medium text-ink">Review confidence</dt>
               <dd className={cn("fig text-[12px] font-semibold tabular-nums", style.text)}>
                 {formatPct(value)}
               </dd>
             </div>
           </dl>
           <dl className="space-y-0">
-            <BasisRow label="Image quality" value={basis.imageQuality} />
+            <BasisRow label="Photo quality" value={basis.imageQuality} />
             <BasisRow label="Classification consistency" value={basis.classificationConsistency} />
             <BasisRow
               label="Similar historical claims"
               value={basis.similarHistoricalClaims.toLocaleString("en-GB")}
               mono
             />
-            <BasisRow label="Missing evidence" value={basis.missingEvidence} />
+            <BasisRow label="Missing photos" value={basis.missingEvidence} />
           </dl>
           <div className={cn("mt-3 rounded-sm border-l-2 px-3 py-2.5", style.tint)}
                style={{ borderLeftColor: "currentColor" }}>
-            <p className={cn("eyebrow-mute mb-1", style.text)}>{style.label}</p>
+            <p className={cn("eyebrow-mute mb-1", style.text)}>Next step</p>
             <p className="text-[12px] leading-[1.55] text-ink-soft">{basis.routingConsequence}</p>
           </div>
           <p className="mt-2.5 text-[10.5px] leading-relaxed text-ink-mute">

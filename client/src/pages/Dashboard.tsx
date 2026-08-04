@@ -24,9 +24,9 @@ import type { Claim, RoutingOutcome } from "@/lib/types";
 const OUTCOMES: RoutingOutcome[] = ["straight-through", "agent-review", "senior-adjuster"];
 
 const OUTCOME_MEANING: Record<RoutingOutcome, string> = {
-  "straight-through": "No human touch required. Settle and close.",
-  "agent-review": "A named line needs an agent's eyes before authorisation.",
-  "senior-adjuster": "Escalated. Blocking conditions or value beyond agent authority.",
+  "straight-through": "High confidence. Ready for single-click approval.",
+  "agent-review": "Some findings require confirmation before approval.",
+  "senior-adjuster": "Structural damage or policy rules require senior approval.",
 };
 
 export default function Dashboard() {
@@ -78,7 +78,7 @@ export default function Dashboard() {
         />
         <Metric
           icon={TrendingUp}
-          label="Straight-through rate"
+          label="Auto-approval rate"
           value={formatPct(metrics.straightThroughRate)}
           note="Target 40% of eligible"
           good={metrics.straightThroughRate >= 0.2}

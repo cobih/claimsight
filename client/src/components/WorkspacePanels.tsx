@@ -62,8 +62,8 @@ export function EvidencePanel({ claim }: { claim: Claim }) {
     <section className="border border-rule bg-paper">
       <SectionHead
         index="03"
-        title="Evidence sufficiency"
-        note="Separate from image quality — an image can be technically usable yet still leave a required view uncovered."
+        title="Missing photos"
+        note="Identifies missing vehicle angles required for assessment."
         right={
           <span
             className={`eyebrow px-2 py-1 border ${
@@ -309,8 +309,8 @@ export function DamageLinesPanel({
     <section className="border border-rule bg-paper">
       <SectionHead
         index="04"
-        title="Damage assessment — per line"
-        note="Each line carries its own calibrated confidence. There is no single overall claim score, because a claim is not a single judgement."
+        title="Damage assessment"
+        note="Each line carries its own review confidence. There is no single overall claim score, because a claim is not a single judgement."
         right={<ProvenanceChip kind="ai" />}
       />
       <table className="ledger-table">
@@ -642,7 +642,7 @@ function OverrideDialog({
           </div>
 
           <div>
-            <span className="eyebrow-mute mb-1.5 block">Reason</span>
+            <span className="eyebrow-mute mb-1.5 block">Reason for change</span>
             <div className="space-y-1">
               {OVERRIDE_REASONS.map((r) => (
                 <button
@@ -668,7 +668,7 @@ function OverrideDialog({
 
           <label className="block">
             <span className="eyebrow-mute mb-1.5 block">
-              Note <span className="text-ink-mute normal-case">(required — minimum 8 characters)</span>
+              Comments <span className="text-ink-mute normal-case">(required — minimum 8 characters)</span>
             </span>
             <Textarea
               value={note}
@@ -696,7 +696,7 @@ function OverrideDialog({
               disabled={!valid}
               className="border border-teal bg-teal px-3 py-1.5 text-xs font-medium text-white transition-all duration-150 hover:bg-teal-deep active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Apply override
+              Save changes
             </button>
           </div>
         </div>

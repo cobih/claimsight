@@ -122,7 +122,7 @@ export function evaluateRouting(claim: Claim, policy: RoutingPolicy): RoutingDec
       );
     return {
       outcome: "senior-adjuster",
-      reason: `Routed to senior adjuster — ${reasons.join("; ")}. Confidence does not override this.`,
+      reason: `Senior review required — ${reasons.join("; ")}. Policy rules require senior approval.`,
       evaluations,
       confidenceOverridden: wouldAutomate || (weakest !== null && weakest >= policy.confidenceThreshold),
     };
@@ -131,7 +131,7 @@ export function evaluateRouting(claim: Claim, policy: RoutingPolicy): RoutingDec
   if (!claim.evidence.complete) {
     return {
       outcome: "agent-review",
-      reason: `Routed to agent review — evidence is incomplete (${missingViews.map((v) => v.label.toLowerCase()).join(", ")}). No estimate can be authorised until the missing views are supplied.`,
+      reason: `Needs review — missing photos (${missingViews.map((v) => v.label.toLowerCase()).join(", ")}). No estimate can be approved until missing photos are supplied.`,
       evaluations,
       confidenceOverridden: false,
     };
@@ -140,7 +140,7 @@ export function evaluateRouting(claim: Claim, policy: RoutingPolicy): RoutingDec
   if (!claim.segmentAccuracyFloorMet) {
     return {
       outcome: "agent-review",
-      reason: `Routed to agent review — model accuracy for the ${claim.vehicle.ageBand.toLowerCase()} / ${claim.vehicle.valueBand} segment is below the required floor, so straight-through settlement is suspended for this segment.`,
+      reason: `Needs review — segment accuracy floor for ${claim.vehicle.ageBand.toLowerCase()} / ${claim.vehicle.valueBand} requires confirmation before approval.`,
       evaluations,
       confidenceOverridden: weakest !== null && weakest >= policy.confidenceThreshold,
     };
@@ -152,7 +152,7 @@ export function evaluateRouting(claim: Claim, policy: RoutingPolicy): RoutingDec
       .map((l) => l.panel.toLowerCase());
     return {
       outcome: "agent-review",
-      reason: `Routed to agent review — ${weakLines.length === 1 ? "one line is" : `${weakLines.length} lines are`} below the ${formatPct(policy.confidenceThreshold)} confidence threshold (${weakLines.join(", ")}).`,
+      reason: `Needs review — ${weakLines.length === 1 ? "one line is" : `${weakLines.length} lines are`} below the ${formatPct(policy.confidenceThreshold)} confidence threshold (${weakLines.join(", ")}).`,
       evaluations,
       confidenceOverridden: false,
     };
@@ -161,7 +161,7 @@ export function evaluateRouting(claim: Claim, policy: RoutingPolicy): RoutingDec
   if (gross > policy.straightThroughValueLimit) {
     return {
       outcome: "agent-review",
-      reason: `Routed to agent review — confidence is above threshold on every line, but ${formatGbp(gross)} exceeds the ${formatGbp(policy.straightThroughValueLimit)} straight-through value limit.`,
+      reason: `Needs review — confidence is high on every line, but ${formatGbp(gross)} exceeds the ${formatGbp(policy.straightThroughValueLimit)} auto-approval limit.`,
       evaluations,
       confidenceOverridden: false,
     };
@@ -169,7 +169,7 @@ export function evaluateRouting(claim: Claim, policy: RoutingPolicy): RoutingDec
 
   return {
     outcome: "straight-through",
-    reason: `Eligible for straight-through settlement — every line is at or above ${formatPct(policy.confidenceThreshold)} confidence, evidence is complete, and ${formatGbp(gross)} is within the ${formatGbp(policy.straightThroughValueLimit)} value limit. The agent confirms in one action.`,
+    reason: `Ready for approval — high confidence, complete evidence, and ${formatGbp(gross)} is within the ${formatGbp(policy.straightThroughValueLimit)} auto-approval limit.`,
     evaluations,
     confidenceOverridden: false,
   };
@@ -271,9 +271,9 @@ export const OVERRIDE_REASONS: { code: string; label: string }[] = [
 ];
 
 export const ROUTING_LABEL: Record<string, string> = {
-  "straight-through": "Straight-through",
-  "agent-review": "Agent review",
-  "senior-adjuster": "Senior adjuster",
+  "straight-through": "Ready to approve",
+  "agent-review": "Needs review",
+  "senior-adjuster": "Escalated",
 };
 
 export const STATUS_LABEL: Record<string, string> = {

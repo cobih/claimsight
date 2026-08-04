@@ -51,8 +51,8 @@ export default function Policy() {
     <AppShell>
       <PageHeader
         eyebrow="Configuration"
-        title="Routing policy"
-        description="Thresholds belong to the insurer. Change one and the whole queue re-routes immediately — the model output is unchanged, only the policy applied to it."
+        title="Auto-approval policy"
+        description="Thresholds belong to the insurer. Change one and the whole queue re-routes immediately — the assessment output is unchanged, only the policy applied to it."
         right={
           <div className="flex items-center gap-2">
             <ProvenanceChip kind="policy" />
@@ -73,8 +73,8 @@ export default function Policy() {
         {/* Controls */}
         <div className="h-fit space-y-px self-start border border-rule bg-rule">
           <Control
-            label="Confidence threshold"
-            help="A claim may only settle without human review when every assessed line meets this figure. Lowering it automates more claims and accepts more error."
+            label="Minimum confidence for auto-approval"
+            help="A claim may only settle without human review when every assessed line meets this figure. Lowering it automates more claims."
             value={formatPct(policy.confidenceThreshold)}
             slider={
               <Slider
@@ -90,7 +90,7 @@ export default function Policy() {
             footnote="PRD default 90%"
           />
           <Control
-            label="Straight-through value limit"
+            label="Auto-approval value limit"
             help="Above this gross figure a claim always meets a human, however confident the assessment is."
             value={formatGbp(policy.straightThroughValueLimit)}
             slider={
@@ -199,7 +199,7 @@ export default function Policy() {
             <section className="border border-teal/40 bg-paper">
               <div className="border-b border-teal/30 bg-teal-tint px-4 py-3">
                 <div className="flex items-baseline justify-between gap-3">
-                  <h2 className="text-[13px] font-semibold text-teal">Affected claims</h2>
+                  <h2 className="text-[13px] font-semibold text-teal">Claims affected by this change</h2>
                   <span className="fig text-[11px] text-teal">
                     {movement.moved.length} of {claims.length}
                   </span>
@@ -280,7 +280,7 @@ export default function Policy() {
             <p className="eyebrow-mute">Governance</p>
             <dl className="mt-2 space-y-1.5 text-xs">
               <div className="flex justify-between gap-3">
-                <dt className="text-ink-mute">Version</dt>
+                <dt className="text-ink-mute">Current policy</dt>
                 <dd className="fig text-ink">
                   {policyDirty ? `${policy.version} (modified)` : policy.version}
                 </dd>
