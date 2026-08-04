@@ -91,5 +91,3 @@ client/src/
 client/public/evidence/  Placeholder damage images
 ideas.md               Design rationale
 ```
-
-**Note on the evidence images.** These are generated placeholders, not real damage photographs. They exist so the interface is complete and runnable from a clean clone; the assessment logic does not read them.
