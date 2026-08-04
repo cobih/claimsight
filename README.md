@@ -32,7 +32,7 @@ No API keys, no environment variables, no external services. All data is local f
 |---|---|
 | `/` | Claims queue, grouped by routing outcome rather than arrival order |
 | `/claims/:id` | **The main screen.** Evidence, assessment, estimate, decision, audit trail |
-| `/policy` | **The argument.** Editable thresholds with live queue impact |
+| `/policy` | **The operating model.** Editable thresholds with live queue impact |
 | `/pipeline` | Where model judgement ends and deterministic logic begins |
 | `/intake` | What the policyholder sees when submitting photographs |
 
