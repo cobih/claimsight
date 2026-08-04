@@ -1,8 +1,12 @@
 # ClaimSight
 
-An AI-assisted motor damage assessment console, built for the Scale AI take-home exercise.
+An AI-assisted motor claims assessment console built for the Scale AI Product Manager take-home exercise.
 
-It covers the segment of the claims workflow between *photographs submitted* and *repair authorised* — assessment, triage, and the agent decision. The accompanying PRD is the ground truth for the product thinking; this is its implementation.
+ClaimSight focuses on the segment of the claims workflow between **photographs submitted** and **repair authorised**—where AI can remove repetitive assessment work while keeping humans accountable for final decisions.
+
+Rather than building an AI damage assessment demo, this prototype demonstrates an operating model for deploying AI safely in production: separating AI assessment from business policy, and business policy from human authorization.
+
+The accompanying PRD is the ground truth for the product thinking; this repository is its implementation.
 
 ---
 
@@ -22,59 +26,155 @@ pnpm build
 pnpm start
 ```
 
-No API keys, no environment variables, no external services. All data is local fixtures.
+No API keys, environment variables or external services are required. All data is local fixtures.
 
 ---
 
 ## Where to look
 
-| Route | What it shows |
+| Route | What it demonstrates |
 |---|---|
-| `/` | Claims queue, grouped by routing outcome rather than arrival order |
-| `/claims/:id` | **The main screen.** Evidence, assessment, estimate, decision, audit trail |
-| `/policy` | **The operating model.** Editable thresholds with live queue impact |
-| `/pipeline` | Where model judgement ends and deterministic logic begins |
-| `/intake` | What the policyholder sees when submitting photographs |
+| `/` | Claims queue grouped by **routing outcome** rather than arrival order |
+| `/claims/:id` | **Primary claims workspace.** Evidence, assessment, estimate, decision and audit trail |
+| `/policy` | **The operating model.** Editable routing policy with live impact on claim routing |
+| `/pipeline` | AI assessment → deterministic business logic → human decision |
+| `/intake` | Policyholder photograph submission experience |
 
-Three claims are fully modelled — `clm-88421` (straight-through), `clm-88407` (senior adjuster, blocking conditions), `clm-88433` (agent review, evidence incomplete). Six more are summary-only to give the queue realistic shape.
+Three claims are fully modelled:
+
+- **clm-88421** — Straight-through processing
+- **clm-88407** — Senior adjuster review (blocking conditions)
+- **clm-88433** — Agent review (incomplete evidence)
+
+Six additional summary claims provide realistic operational context for the queue.
 
 ---
 
-## The two-minute demo
+# Product principles
 
-1. **`/policy`** — drag the confidence threshold from 90% down to 85%. The **Affected claims** panel appears and names the specific claim that moves, with a from → to transition. Drag it up to 95% and two claims leave straight-through.
+The prototype is built around five principles.
 
-   This is the point of the product. The model output never changed; only the policy applied to it. Thresholds are owned by Operations, not compiled into the assessment.
+- **AI performs assessment, not authorization.**
+- **Repair costs are deterministic, not LLM-generated.**
+- **Confidence is calibrated per observation.**
+- **Routing policy is configurable by Operations.**
+- **Human corrections become structured feedback for future improvement.**
 
-2. **`/claims/clm-88421`** — click any confidence figure. It decomposes into panel detection, damage classification, and evidence completeness, then states the routing consequence. A bare percentage is never rendered anywhere in the app.
+---
 
-3. **`/claims/clm-88407`** — a claim with blocking conditions. Note that no threshold on `/policy` can automate it. Confidence and consequence are independent axes.
+## Two-minute walkthrough
+
+### 1. `/policy`
+
+Drag the confidence threshold from **90% → 85%**.
+
+The **Affected claims** panel identifies exactly which claims move between routing states.
+
+Increase it to **95%** and additional claims leave straight-through processing.
+
+The key idea is that **AI assessment and routing policy are intentionally separate concerns**.
+
+The assessment determines *what happened*.
+
+The routing policy determines *what should happen next*.
+
+This allows Operations to adjust automation behaviour without changing the assessment workflow.
+
+---
+
+### 2. `/claims/clm-88421`
+
+Open the straight-through claim.
+
+Click any confidence value.
+
+Instead of displaying a single opaque percentage, confidence is decomposed into:
+
+- Panel detection
+- Damage classification
+- Evidence completeness
+
+The popover also explains the routing consequence.
+
+Confidence is always inspectable.
+
+---
+
+### 3. `/claims/clm-88407`
+
+Open a claim with blocking conditions.
+
+Notice that changing confidence thresholds on `/policy` does **not** automate this claim.
+
+Structural damage, fraud indicators and other blocking conditions override confidence.
+
+Confidence and consequence are intentionally treated as independent dimensions.
 
 ---
 
 ## What is real and what is simulated
 
-**Simulated.** The vision assessment itself. There is no model behind this — assessments are fixtures. The intended model approach is documented in §6 of the PRD.
+### Simulated
 
-**Real.** Everything either side of it, and this is where the product thinking lives:
+The vision assessment itself.
 
-- The routing policy engine (`lib/policy.ts`) evaluates every claim against a live policy object. Routing is *derived on every render*, never stored — which is what makes the policy page honest rather than decorative.
-- Blocking conditions are checked before confidence, and record a `confidenceOverridden` flag when they escalate a claim that would otherwise have automated.
-- The segment accuracy floor from PRD §7 is an actual routing gate, not a stated intention. `clm-88429` is held out of straight-through by it despite 92% confidence.
-- Cost totals are recomputed from line items, with overrides retained alongside the original database value.
-- Every override captures a reason code and a note, and is written to the audit trail.
+There is no underlying ML model—the assessments are fixtures.
+
+The intended model architecture is documented in **Section 6** of the accompanying PRD.
+
+### Real
+
+Everything surrounding the model.
+
+This is where the product thinking lives.
+
+- The routing policy engine (`lib/policy.ts`) evaluates every claim against the active policy. Routing is derived on every render rather than stored, making policy changes immediately observable throughout the application.
+- Blocking conditions are evaluated before confidence and record a `confidenceOverridden` flag whenever they escalate a claim that would otherwise automate.
+- The segment accuracy floor from PRD §7 is implemented as an actual routing gate. `clm-88429` is prevented from entering straight-through processing despite exceeding the confidence threshold.
+- Repair totals are recomputed from deterministic line items while preserving both the original database value and any human override.
+- Every override captures a structured reason code, optional notes and an audit event.
 
 ---
 
 ## Key decisions
 
-**Costs are looked up, never generated.** Every cost table carries a `REPAIR COST DATABASE` provenance chip; every assessment table carries `AI-ASSISTED`. The interface never lets the two blur, because a generative model producing part prices produces confident, plausible, unverifiable numbers.
+### Repair costs are deterministic, not generative
 
-**Confidence is per line and always interrogable.** There is deliberately no top-level "claim confidence" field in the type system — `Claim` has no such property. An aggregate figure hides exactly the line that needs attention.
+Every estimate displays a **REPAIR COST DATABASE** provenance chip.
 
-**Thresholds are configuration.** `DEFAULT_POLICY` carries a version, an owner, and a last-changed date, because the boundary of automation encodes risk appetite and that is a business decision.
+Every assessment displays **AI-ASSISTED**.
 
-**Consequence outranks confidence.** Total-loss risk, suspected structural damage and fraud signals force escalation regardless of how confident the assessment is. The approve action is not rendered for those claims.
+The interface deliberately prevents these concerns from blurring because generative models should classify damage—not invent repair prices.
+
+---
+
+### Confidence is per observation
+
+There is intentionally **no overall claim confidence**.
+
+A claim is composed of multiple observations with different uncertainty levels.
+
+Aggregating them into one percentage hides exactly the information the adjuster needs.
+
+---
+
+### Routing policy is operational configuration
+
+`DEFAULT_POLICY` includes:
+
+- Version
+- Owner
+- Last updated
+
+The boundary between automation and human review represents organisational risk appetite—not model capability.
+
+---
+
+### Consequence outranks confidence
+
+Potential total loss, structural damage and fraud indicators always force escalation regardless of model confidence.
+
+For those claims, the **Approve** action is not rendered.
 
 ---
 
@@ -83,11 +183,15 @@ Three claims are fully modelled — `clm-88421` (straight-through), `clm-88407` 
 ```
 client/src/
   lib/policy.ts        Routing engine, thresholds, provenance constants
-  lib/types.ts         Domain model — the constraints are encoded here
+  lib/types.ts         Domain model
   lib/fixtures.ts      Nine claims, three fully modelled
-  contexts/            Live policy state; routing derived from it
+  contexts/            Live policy state
   pages/               Queue · Workspace · Policy · Pipeline · Intake
-  components/          Primitives (confidence, provenance, routing tags)
-client/public/evidence/  Placeholder damage images
-ideas.md               Design rationale
+  components/          Confidence, provenance and routing primitives
+
+client/public/evidence/
+  Placeholder damage images
+
+ideas.md
+  Design rationale
 ```
