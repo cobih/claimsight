@@ -190,7 +190,7 @@ client/src/
   components/          Confidence, provenance and routing primitives
 
 client/public/evidence/
-  Placeholder damage images
+  Damage evidence images
 
 ideas.md
   Design rationale
