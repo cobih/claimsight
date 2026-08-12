@@ -15,7 +15,7 @@
  *   CLM-88433  BMW 3 Series     — missing required views     → agent review (evidence)
  */
 
-import type { Claim, ClaimImage, PipelineStage } from "./types";
+import type { Claim, ClaimImage, PipelineStage, RepairOutcomeFeedback } from "./types";
 
 const IMG = {
   corollaBumper: "/evidence/corolla-front-bumper_935b5e34.png",
@@ -352,6 +352,19 @@ const corolla: Claim = {
   assessmentBlocked: false,
   timeToFirstEstimateMs: 16600,
   segmentAccuracyFloorMet: true,
+  workflowStage: "routing",
+  supplementRisk: {
+    riskLevel: "Low",
+    probabilityPct: 12,
+    potentialConcealedComponents: ["Internal bumper retaining clips", "Lower energy absorber pad"],
+    estimatedBufferMin: 80,
+    estimatedBufferMax: 150,
+    explanation: "Low impact severity on plastic fascia. High probability of surface-only repair.",
+  },
+  earlyEvidenceGate: {
+    autoRequested: false,
+    status: "passed",
+  },
 };
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -799,6 +812,24 @@ const tesla: Claim = {
   assessmentBlocked: false,
   timeToFirstEstimateMs: 22500,
   segmentAccuracyFloorMet: true,
+  workflowStage: "routing",
+  supplementRisk: {
+    riskLevel: "Critical",
+    probabilityPct: 88,
+    potentialConcealedComponents: [
+      "Front crash bar structural deformation",
+      "Radar / ADAS sensor realignment & calibration",
+      "High-voltage wiring loom clip damage",
+      "Radiator support member alignment",
+    ],
+    estimatedBufferMin: 650,
+    estimatedBufferMax: 1400,
+    explanation: "Severe front impact with frame intrusion risk. Body shop tear-down highly likely to uncover internal structural & sensor calibration work.",
+  },
+  earlyEvidenceGate: {
+    autoRequested: false,
+    status: "passed",
+  },
 };
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -1076,6 +1107,21 @@ const bmw: Claim = {
     "Unable to assess. Rear elevation and right side profile are not visible in any usable image. Please upload additional images.",
   timeToFirstEstimateMs: null,
   segmentAccuracyFloorMet: true,
+  workflowStage: "quality",
+  supplementRisk: {
+    riskLevel: "Moderate",
+    probabilityPct: 45,
+    potentialConcealedComponents: ["Inner rear wheel arch liner", "Rear bumper energy absorber", "Exhaust hanger bracket"],
+    estimatedBufferMin: 200,
+    estimatedBufferMax: 450,
+    explanation: "Side impact behind rear wheel arch may conceal inner panel distortion once dismantled.",
+  },
+  earlyEvidenceGate: {
+    autoRequested: true,
+    autoRequestedAt: "2026-08-03T11:05:00Z",
+    status: "auto-requested",
+    note: "Automated SMS sent to policyholder requesting missing rear-right 45-degree angle photo.",
+  },
 };
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -1357,3 +1403,58 @@ export const AGENTS = [
 ];
 
 export const CURRENT_USER = { name: "R. Adeyemi", role: "Claims agent", initials: "RA" };
+
+export const REPAIR_OUTCOME_FIXTURES: RepairOutcomeFeedback[] = [
+  {
+    id: "ro-101",
+    claimId: "clm-88418",
+    claimReference: "CLM-88418",
+    vehicleModel: "Vauxhall Corsa",
+    aiEstimateNet: 344.0,
+    actualRepairInvoiceNet: 362.5,
+    variancePct: 5.38,
+    repairShopName: "Apex Autos Bodyshop - Manchester",
+    recordedAt: "2026-08-10T14:30:00Z",
+    supplementAmount: 18.5,
+    recordedBy: "M. Okonkwo",
+  },
+  {
+    id: "ro-102",
+    claimId: "clm-88412",
+    claimReference: "CLM-88412",
+    vehicleModel: "Volkswagen Golf",
+    aiEstimateNet: 820.0,
+    actualRepairInvoiceNet: 840.0,
+    variancePct: 2.44,
+    repairShopName: "FixAuto Solihull",
+    recordedAt: "2026-08-09T11:15:00Z",
+    supplementAmount: 20.0,
+    recordedBy: "R. Adeyemi",
+  },
+  {
+    id: "ro-103",
+    claimId: "clm-88405",
+    claimReference: "CLM-88405",
+    vehicleModel: "Ford Focus",
+    aiEstimateNet: 1250.0,
+    actualRepairInvoiceNet: 1420.0,
+    variancePct: 13.6,
+    repairShopName: "Nationwide Crash Repair Centre",
+    recordedAt: "2026-08-08T16:45:00Z",
+    supplementAmount: 170.0,
+    recordedBy: "M. Okonkwo",
+  },
+  {
+    id: "ro-104",
+    claimId: "clm-88399",
+    claimReference: "CLM-88399",
+    vehicleModel: "Audi A4",
+    aiEstimateNet: 2100.0,
+    actualRepairInvoiceNet: 2150.0,
+    variancePct: 2.38,
+    repairShopName: "Solus Accident Repair - Bristol",
+    recordedAt: "2026-08-07T09:20:00Z",
+    supplementAmount: 50.0,
+    recordedBy: "T. Iyer",
+  },
+];

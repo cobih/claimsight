@@ -41,6 +41,8 @@ import {
   relativeTime,
 } from "@/lib/policy";
 import { toast } from "sonner";
+import { DamageOverrideModal } from "@/components/DamageOverrideModal";
+import { CollapsibleSection } from "@/components/CollapsibleSection";
 import type {
   Claim,
   ClaimImage,
@@ -305,22 +307,25 @@ export function DamageLinesPanel({
   onHoverLine?: (line: DamageLine | null) => void;
 }) {
   const { policy } = useClaims();
+  const [editingLine, setEditingLine] = useState<DamageLine | null>(null);
+
   return (
     <section className="border border-rule bg-paper">
       <SectionHead
         index="04"
         title="Damage assessment"
-        note="Each line carries its own review confidence. There is no single overall claim score, because a claim is not a single judgement."
+        note="Each line carries its own review confidence. Adjusters can override AI detections with full audit trail tracking."
         right={<ProvenanceChip kind="ai" />}
       />
       <table className="ledger-table">
         <thead>
           <tr>
-            <th className="w-[26%]">Panel</th>
-            <th className="w-[28%]">Assessed damage</th>
+            <th className="w-[24%]">Panel</th>
+            <th className="w-[24%]">Assessed damage</th>
             <th>Severity</th>
             <th>Action</th>
             <th className="text-right">Confidence</th>
+            <th className="text-right">Action</th>
           </tr>
         </thead>
         <tbody>
@@ -336,7 +341,14 @@ export function DamageLinesPanel({
                   {line.blockingCondition && (
                     <ShieldAlert className="mt-0.5 size-3.5 shrink-0 text-fail" strokeWidth={2.5} />
                   )}
-                  <span className="text-[13px] font-medium text-ink">{line.panel}</span>
+                  <div>
+                    <span className="text-[13px] font-medium text-ink">{line.panel}</span>
+                    {line.override && (
+                      <span className="eyebrow block mt-0.5 text-teal text-[10px]">
+                        Overridden by {line.override.by}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </td>
               <td className="align-top text-[13px] text-ink-soft">{line.damage}</td>
@@ -352,6 +364,14 @@ export function DamageLinesPanel({
                   panel={line.panel}
                 />
               </td>
+              <td className="align-top text-right">
+                <button
+                  onClick={() => setEditingLine(line)}
+                  className="eyebrow border border-rule bg-shell px-2 py-0.5 text-ink-soft hover:bg-paper hover:text-teal transition-colors cursor-pointer"
+                >
+                  {line.override ? "Edit Override" : "Override"}
+                </button>
+              </td>
             </tr>
           ))}
         </tbody>
@@ -359,10 +379,18 @@ export function DamageLinesPanel({
       <div className="flex items-start gap-2.5 border-t border-rule bg-shell px-4 py-3">
         <Info className="mt-0.5 size-3.5 shrink-0 text-ink-mute" strokeWidth={2.5} />
         <p className="text-xs leading-relaxed text-ink-mute">
-          Hover any confidence figure to see what drove it — image quality, classification
-          consistency, comparable historical claims, and what the figure means for routing.
+          Click <span className="font-semibold text-ink-soft">Override</span> to modify AI-detected panel severity or recommendation. Hover confidence figures to inspect scoring inputs.
         </p>
       </div>
+
+      {editingLine && (
+        <DamageOverrideModal
+          isOpen={true}
+          onClose={() => setEditingLine(null)}
+          claimId={claim.id}
+          damageLine={editingLine}
+        />
+      )}
     </section>
   );
 }
@@ -756,13 +784,13 @@ const AUDIT_ICON: Record<string, typeof Camera> = {
 export function AuditTrail({ claim }: { claim: Claim }) {
   const events = [...claim.audit].reverse();
   return (
-    <section className="border border-rule bg-paper">
-      <SectionHead
-        index="07"
-        title="Assessment trail"
-        note="Every automated decision and every human intervention, in one place, reconstructable months later."
-        right={<span className="eyebrow text-ink-mute">{events.length} entries</span>}
-      />
+    <CollapsibleSection
+      index="07"
+      title="Assessment trail"
+      note="Every automated decision and human intervention, reconstructable months later."
+      countBadge={`${events.length} events`}
+      defaultExpanded={false}
+    >
       <div className="divide-y divide-rule">
         {events.map((e, i) => {
           const Icon = AUDIT_ICON[e.type] ?? Info;
@@ -815,7 +843,7 @@ export function AuditTrail({ claim }: { claim: Claim }) {
           );
         })}
       </div>
-    </section>
+    </CollapsibleSection>
   );
 }
 
@@ -886,12 +914,12 @@ export function ModelProvenance({ claim }: { claim: Claim }) {
     ["Cost database", claim.costDatabaseVersion],
   ];
   return (
-    <section className="border border-rule bg-paper">
-      <SectionHead
-        index="08"
-        title="Model provenance"
-        note="Recorded against this claim, not read from today's deployment. A settlement is re-explainable under the model that actually produced it."
-      />
+    <CollapsibleSection
+      index="08"
+      title="Model provenance"
+      note="Recorded against this claim. Re-explainable under original model version."
+      defaultExpanded={false}
+    >
       <dl className="divide-y divide-rule">
         {rows.map(([k, v]) => (
           <div key={k} className="flex items-baseline justify-between gap-4 px-4 py-2">
@@ -904,6 +932,6 @@ export function ModelProvenance({ claim }: { claim: Claim }) {
         {MODEL_PROVENANCE.costDatabaseSource}. Costs are looked up, never generated — see the
         provenance chip above each table.
       </p>
-    </section>
+    </CollapsibleSection>
   );
 }

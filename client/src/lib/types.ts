@@ -85,6 +85,22 @@ export interface DamageLine {
   evidenceImageIds: string[];
   /** Set when a blocking condition originates from this line. */
   blockingCondition?: string;
+  /** Adjuster override state for AI-detected damage */
+  override?: DamageOverride;
+}
+
+export interface DamageOverride {
+  originalSeverity: Severity;
+  updatedSeverity: Severity;
+  originalRecommendation: Recommendation;
+  updatedRecommendation: Recommendation;
+  originalPanel: string;
+  updatedPanel: string;
+  reason: string;
+  reasonCode: OverrideReasonCode;
+  note: string;
+  by: string;
+  at: string;
 }
 
 export type CostCategory = "Part" | "Labour" | "Paint" | "Consumables";
@@ -251,6 +267,36 @@ export interface Vehicle {
   marketValue: number;
 }
 
+export interface SupplementRisk {
+  riskLevel: "Low" | "Moderate" | "High" | "Critical";
+  probabilityPct: number;
+  potentialConcealedComponents: string[];
+  estimatedBufferMin: number;
+  estimatedBufferMax: number;
+  explanation: string;
+}
+
+export interface EarlyEvidenceGate {
+  autoRequested: boolean;
+  autoRequestedAt?: string;
+  status: "passed" | "auto-requested" | "awaiting-customer" | "resolved";
+  note?: string;
+}
+
+export interface RepairOutcomeFeedback {
+  id: string;
+  claimId: string;
+  claimReference: string;
+  vehicleModel: string;
+  aiEstimateNet: number;
+  actualRepairInvoiceNet: number;
+  variancePct: number;
+  repairShopName: string;
+  recordedAt: string;
+  supplementAmount: number;
+  recordedBy: string;
+}
+
 export interface Claim {
   id: string;
   reference: string;
@@ -282,4 +328,12 @@ export interface Claim {
   timeToFirstEstimateMs: number | null;
   /** Segment accuracy floor state — PRD §7 ethical mitigation. */
   segmentAccuracyFloorMet: boolean;
+  /** Active stage in per-claim workflow stepper */
+  workflowStage?: PipelineStageId;
+  /** Concealed damage & supplement prediction */
+  supplementRisk?: SupplementRisk;
+  /** Early evidence quality & automated request gate */
+  earlyEvidenceGate?: EarlyEvidenceGate;
+  /** Downstream repair shop outcome feedback for production calibration */
+  repairOutcome?: RepairOutcomeFeedback;
 }

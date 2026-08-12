@@ -14,9 +14,14 @@ import {
   Check,
   ChevronRight,
   FileWarning,
+  Maximize2,
+  Send,
   ShieldAlert,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { WorkflowStepper } from "@/components/WorkflowStepper";
+import { ImageLightboxModal } from "@/components/ImageLightboxModal";
+import { SupplementRiskCard } from "@/components/SupplementRiskCard";
 import {
   ProvenanceChip,
   ROUTING_STYLE,
@@ -76,12 +81,17 @@ function ClaimWorkspace({ claim }: { claim: Claim }) {
   const [selectedImage, setSelectedImage] = useState<string | null>(
     claim.images.find((i) => !i.excluded)?.id ?? claim.images[0]?.id ?? null,
   );
+  const [lightboxOpen, setLightboxOpen] = useState<boolean>(false);
+  const { triggerAutoEvidenceRequest } = useClaims();
 
   const usableImages = useMemo(() => claim.images, [claim.images]);
   const hasEstimate = !claim.assessmentBlocked && claim.costLines.length > 0;
 
   return (
     <AppShell>
+      {/* Per-claim Process Lifecycle Stepper */}
+      <WorkflowStepper claim={claim} />
+
       {/* Claim header — dense identification band */}
       <header className="border-b border-rule bg-paper">
         <div className="flex flex-wrap items-start justify-between gap-4 px-6 pt-4">
@@ -103,7 +113,20 @@ function ClaimWorkspace({ claim }: { claim: Claim }) {
               </span>
             </div>
           </div>
-          <ClaimActions claim={claim} />
+          <div className="flex items-center gap-3">
+            {(!claim.evidence.complete || claim.assessmentBlocked) && !claim.earlyEvidenceGate?.autoRequested && (
+              <button
+                onClick={() => {
+                  triggerAutoEvidenceRequest(claim.id);
+                  toast.success("Automated SMS & Email photo link dispatched to policyholder");
+                }}
+                className="eyebrow inline-flex items-center gap-1.5 px-3 py-1.5 border border-amber-400 bg-amber-50 text-amber-800 font-medium hover:bg-amber-100 transition-colors shadow-xs"
+              >
+                <Send className="size-3.5" /> Auto-Request Photos via SMS
+              </button>
+            )}
+            <ClaimActions claim={claim} />
+          </div>
         </div>
 
         <dl className="mt-4 grid grid-cols-2 border-t border-rule sm:grid-cols-3 lg:grid-cols-6">
@@ -188,11 +211,22 @@ function ClaimWorkspace({ claim }: { claim: Claim }) {
       <div className="grid grid-cols-1 gap-6 px-6 py-6 xl:grid-cols-[minmax(0,38fr)_minmax(0,62fr)]">
         <div className="space-y-6">
           {usableImages.length > 0 && (
-            <EvidenceViewer
-              images={usableImages}
-              selectedId={selectedImage}
-              onSelect={setSelectedImage}
-            />
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="eyebrow text-ink-mute">Evidence Viewer</span>
+                <button
+                  onClick={() => setLightboxOpen(true)}
+                  className="eyebrow inline-flex items-center gap-1 text-teal hover:underline font-medium cursor-pointer"
+                >
+                  <Maximize2 className="size-3" /> Inspect in HD Lightbox
+                </button>
+              </div>
+              <EvidenceViewer
+                images={usableImages}
+                selectedId={selectedImage}
+                onSelect={setSelectedImage}
+              />
+            </div>
           )}
           {usableImages.length > 0 && (
             <ImageQualityPanel
@@ -206,6 +240,9 @@ function ClaimWorkspace({ claim }: { claim: Claim }) {
         </div>
 
         <div className="space-y-6">
+          {/* Predictive Concealed Damage & Supplement Risk */}
+          <SupplementRiskCard risk={claim.supplementRisk} />
+
           {claim.damageLines.length > 0 && <DamageLinesPanel claim={claim} />}
           {hasEstimate ? (
             <CostLinesPanel claim={claim} />
@@ -233,6 +270,16 @@ function ClaimWorkspace({ claim }: { claim: Claim }) {
           <ModelProvenance claim={claim} />
         </div>
       </div>
+
+      {/* HD Image Lightbox Modal */}
+      <ImageLightboxModal
+        isOpen={lightboxOpen}
+        onClose={() => setLightboxOpen(false)}
+        images={usableImages}
+        selectedImageId={selectedImage || usableImages[0]?.id || ""}
+        onSelectImage={setSelectedImage}
+        damageLines={claim.damageLines}
+      />
     </AppShell>
   );
 }
@@ -402,14 +449,21 @@ function ClaimActions({ claim }: { claim: Claim }) {
     setNote("");
   }
 
+  const isEscalated = claim.status === "escalated";
   const canAuthorise = !claim.assessmentBlocked && claim.status !== "authorised";
 
   return (
     <div className="flex flex-wrap items-center gap-2">
       {canAuthorise && (
         <button
-          onClick={() => setDialog("authorise")}
-          className="inline-flex items-center gap-1.5 border border-teal bg-teal px-3 py-1.5 text-[12px] font-medium text-white transition-all duration-150 hover:bg-teal-deep active:scale-[0.97]"
+          onClick={() => !isEscalated && setDialog("authorise")}
+          disabled={isEscalated}
+          title={isEscalated ? "Claim is escalated to Senior Adjuster" : "Approve estimate"}
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium transition-all duration-150 ${
+            isEscalated
+              ? "border border-rule bg-shell text-ink-mute opacity-60 cursor-not-allowed"
+              : "border border-teal bg-teal text-white hover:bg-teal-deep active:scale-[0.97] cursor-pointer"
+          }`}
         >
           <Check className="size-3.5" strokeWidth={2.5} />
           Approve estimate

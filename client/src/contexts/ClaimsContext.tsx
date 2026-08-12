@@ -12,15 +12,20 @@
  */
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
-import { CLAIMS, CURRENT_USER } from "@/lib/fixtures";
+import { CLAIMS, CURRENT_USER, REPAIR_OUTCOME_FIXTURES } from "@/lib/fixtures";
 import { DEFAULT_POLICY, evaluateRouting, formatGbp, recomputeTotals } from "@/lib/policy";
 import type {
   AuditEvent,
   Claim,
   CostLine,
+  DamageLine,
+  DamageOverride,
   Override,
   OverrideReasonCode,
+  Recommendation,
+  RepairOutcomeFeedback,
   RoutingPolicy,
+  Severity,
 } from "@/lib/types";
 
 interface OverrideInput {
@@ -31,6 +36,27 @@ interface OverrideInput {
   reasonCode: OverrideReasonCode;
   reasonLabel: string;
   note: string;
+}
+
+export interface DamageOverrideInput {
+  claimId: string;
+  damageLineId: string;
+  updatedSeverity: Severity;
+  updatedRecommendation: Recommendation;
+  updatedPanel: string;
+  reasonCode: OverrideReasonCode;
+  reasonLabel: string;
+  note: string;
+}
+
+export interface RepairOutcomeInput {
+  claimId: string;
+  claimReference: string;
+  vehicleModel: string;
+  aiEstimateNet: number;
+  actualRepairInvoiceNet: number;
+  repairShopName: string;
+  supplementAmount: number;
 }
 
 interface ClaimsContextValue {
@@ -48,10 +74,15 @@ interface ClaimsContextValue {
   policyDirty: boolean;
   getClaim: (id: string) => Claim | undefined;
   applyOverride: (input: OverrideInput) => void;
+  applyDamageOverride: (input: DamageOverrideInput) => void;
   revertOverride: (claimId: string, costLineId: string) => void;
+  revertDamageOverride: (claimId: string, damageLineId: string) => void;
   authoriseClaim: (claimId: string, note?: string) => void;
   escalateClaim: (claimId: string, note: string) => void;
   requestPhotos: (claimId: string, views: string[], note: string) => void;
+  triggerAutoEvidenceRequest: (claimId: string) => void;
+  recordRepairOutcome: (input: RepairOutcomeInput) => void;
+  repairOutcomes: RepairOutcomeFeedback[];
   addNote: (claimId: string, note: string) => void;
   excludeImage: (claimId: string, imageId: string, reason: string) => void;
 }
@@ -67,6 +98,7 @@ function auditId() {
 export function ClaimsProvider({ children }: { children: ReactNode }) {
   const [stored, setStored] = useState<Claim[]>(CLAIMS);
   const [policy, setPolicyState] = useState<RoutingPolicy>(DEFAULT_POLICY);
+  const [repairOutcomes, setRepairOutcomes] = useState<RepairOutcomeFeedback[]>(REPAIR_OUTCOME_FIXTURES);
 
   /* Routing derived from the live policy — the single source of truth for outcomes. */
   const claims = useMemo(
@@ -164,6 +196,78 @@ export function ClaimsProvider({ children }: { children: ReactNode }) {
     [mutate],
   );
 
+  const applyDamageOverride = useCallback(
+    (input: DamageOverrideInput) => {
+      mutate(input.claimId, (claim) => {
+        const target = claim.damageLines.find((dl) => dl.id === input.damageLineId);
+        if (!target) return claim;
+
+        const override: DamageOverride = {
+          originalSeverity: target.override?.originalSeverity ?? target.severity,
+          updatedSeverity: input.updatedSeverity,
+          originalRecommendation: target.override?.originalRecommendation ?? target.recommendation,
+          updatedRecommendation: input.updatedRecommendation,
+          originalPanel: target.override?.originalPanel ?? target.panel,
+          updatedPanel: input.updatedPanel,
+          reason: input.reasonLabel,
+          reasonCode: input.reasonCode,
+          note: input.note,
+          by: CURRENT_USER.name,
+          at: new Date().toISOString(),
+        };
+
+        const damageLines: DamageLine[] = claim.damageLines.map((dl) =>
+          dl.id === input.damageLineId
+            ? {
+                ...dl,
+                severity: input.updatedSeverity,
+                recommendation: input.updatedRecommendation,
+                panel: input.updatedPanel,
+                override,
+              }
+            : dl,
+        );
+
+        let costLines = claim.costLines;
+        if (target.recommendation !== input.updatedRecommendation || target.panel !== input.updatedPanel) {
+          costLines = costLines.map((cl) => {
+            if (cl.damageLineId === input.damageLineId) {
+              const updatedAction = `${input.updatedRecommendation} ${input.updatedPanel}`;
+              return {
+                ...cl,
+                panel: input.updatedPanel,
+                action: updatedAction,
+                override: cl.override
+                  ? { ...cl.override, updatedAction }
+                  : undefined,
+              };
+            }
+            return cl;
+          });
+        }
+        const totals = recomputeTotals(costLines, claim.totals.vatRate);
+
+        return appendAudit(
+          { ...claim, damageLines, costLines, totals },
+          {
+            type: "override-captured",
+            at: override.at,
+            actor: CURRENT_USER.name,
+            actorRole: "Claims agent",
+            summary: `AI Assessment Override — ${target.panel}`,
+            detail: `Modified AI classification: ${override.originalSeverity} (${override.originalRecommendation}) → ${override.updatedSeverity} (${override.updatedRecommendation}). Reason: ${override.reason}.${input.note ? ` Note: ${input.note}` : ""}`,
+            meta: {
+              "Reason code": override.reasonCode,
+              "Target panel": input.updatedPanel,
+              "Captured for": "vision model retraining signal",
+            },
+          },
+        );
+      });
+    },
+    [mutate],
+  );
+
   const revertOverride = useCallback(
     (claimId: string, costLineId: string) => {
       mutate(claimId, (claim) => {
@@ -182,6 +286,40 @@ export function ClaimsProvider({ children }: { children: ReactNode }) {
             actorRole: "Claims agent",
             summary: `Override reverted — ${target.panel}`,
             detail: `Reverted to the figure retrieved from the repair cost database (${formatGbp(target.override.originalAmount)}). The original override remains on the trail above.`,
+          },
+        );
+      });
+    },
+    [mutate],
+  );
+
+  const revertDamageOverride = useCallback(
+    (claimId: string, damageLineId: string) => {
+      mutate(claimId, (claim) => {
+        const target = claim.damageLines.find((dl) => dl.id === damageLineId);
+        if (!target?.override) return claim;
+
+        const damageLines: DamageLine[] = claim.damageLines.map((dl) =>
+          dl.id === damageLineId
+            ? {
+                ...dl,
+                severity: target.override!.originalSeverity,
+                recommendation: target.override!.originalRecommendation,
+                panel: target.override!.originalPanel,
+                override: undefined,
+              }
+            : dl,
+        );
+
+        return appendAudit(
+          { ...claim, damageLines },
+          {
+            type: "note-added",
+            at: new Date().toISOString(),
+            actor: CURRENT_USER.name,
+            actorRole: "Claims agent",
+            summary: `Damage override reverted — ${target.panel}`,
+            detail: `Reverted AI classification back to original model output (${target.override.originalSeverity} / ${target.override.originalRecommendation}).`,
           },
         );
       });
@@ -255,6 +393,78 @@ export function ClaimsProvider({ children }: { children: ReactNode }) {
     [mutate],
   );
 
+  const triggerAutoEvidenceRequest = useCallback(
+    (claimId: string) => {
+      mutate(claimId, (claim) => {
+        const now = new Date().toISOString();
+        const earlyEvidenceGate = {
+          autoRequested: true,
+          autoRequestedAt: now,
+          status: "auto-requested" as const,
+          note: "Automated SMS & Email evidence request sent to customer.",
+        };
+        return appendAudit(
+          { ...claim, earlyEvidenceGate, status: "photos-requested" },
+          {
+            type: "photos-requested",
+            at: now,
+            actor: "ClaimSight",
+            actorRole: "System",
+            summary: "Automated early photo request dispatched",
+            detail:
+              "Quality/Sufficiency gate triggered automated SMS link to policyholder to capture missing vehicle views before human routing.",
+          },
+        );
+      });
+    },
+    [mutate],
+  );
+
+  const recordRepairOutcome = useCallback(
+    (input: RepairOutcomeInput) => {
+      const variancePct =
+        Math.round(
+          ((input.actualRepairInvoiceNet - input.aiEstimateNet) / (input.aiEstimateNet || 1)) *
+            100 *
+            100,
+        ) / 100;
+      const feedback: RepairOutcomeFeedback = {
+        id: `ro-${Date.now()}`,
+        claimId: input.claimId,
+        claimReference: input.claimReference,
+        vehicleModel: input.vehicleModel,
+        aiEstimateNet: input.aiEstimateNet,
+        actualRepairInvoiceNet: input.actualRepairInvoiceNet,
+        variancePct,
+        repairShopName: input.repairShopName,
+        recordedAt: new Date().toISOString(),
+        supplementAmount: input.supplementAmount,
+        recordedBy: CURRENT_USER.name,
+      };
+
+      setRepairOutcomes((prev) => [feedback, ...prev]);
+
+      mutate(input.claimId, (claim) => {
+        return appendAudit(
+          { ...claim, repairOutcome: feedback },
+          {
+            type: "note-added",
+            at: feedback.recordedAt,
+            actor: CURRENT_USER.name,
+            actorRole: "Claims agent",
+            summary: `Repair shop actuals recorded — ${formatGbp(input.actualRepairInvoiceNet)}`,
+            detail: `Recorded final invoice from ${input.repairShopName}. AI variance: ${variancePct >= 0 ? "+" : ""}${variancePct}%. Supplement: ${formatGbp(input.supplementAmount)}.`,
+            meta: {
+              "Variance": `${variancePct}%`,
+              "Repair shop": input.repairShopName,
+            },
+          },
+        );
+      });
+    },
+    [mutate],
+  );
+
   const addNote = useCallback(
     (claimId: string, note: string) => {
       mutate(claimId, (claim) =>
@@ -309,10 +519,15 @@ export function ClaimsProvider({ children }: { children: ReactNode }) {
       policyDirty,
       getClaim,
       applyOverride,
+      applyDamageOverride,
       revertOverride,
+      revertDamageOverride,
       authoriseClaim,
       escalateClaim,
       requestPhotos,
+      triggerAutoEvidenceRequest,
+      recordRepairOutcome,
+      repairOutcomes,
       addNote,
       excludeImage,
     }),
@@ -325,10 +540,15 @@ export function ClaimsProvider({ children }: { children: ReactNode }) {
       policyDirty,
       getClaim,
       applyOverride,
+      applyDamageOverride,
       revertOverride,
+      revertDamageOverride,
       authoriseClaim,
       escalateClaim,
       requestPhotos,
+      triggerAutoEvidenceRequest,
+      recordRepairOutcome,
+      repairOutcomes,
       addNote,
       excludeImage,
     ],

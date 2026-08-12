@@ -12,6 +12,7 @@ import { ProvenanceChip, ROUTING_STYLE, RoutingTag } from "@/components/Primitiv
 import { Slider } from "@/components/ui/slider";
 import { useClaims } from "@/contexts/ClaimsContext";
 import { DEFAULT_POLICY, ROUTING_LABEL, formatGbp, formatPct } from "@/lib/policy";
+import { CalibrationDashboard } from "@/components/CalibrationDashboard";
 import type { RoutingOutcome } from "@/lib/types";
 
 const OUTCOMES: RoutingOutcome[] = ["straight-through", "agent-review", "senior-adjuster"];
@@ -302,6 +303,18 @@ export default function Policy() {
           </section>
         </div>
       </div>
+
+      {/* Production Calibration & Drift Monitoring */}
+      <section className="border-t border-rule bg-shell px-6 py-8">
+        <div className="mb-6">
+          <span className="eyebrow text-teal font-semibold">Production Calibration & Model Drift Monitoring</span>
+          <h2 className="text-xl font-bold tracking-tight text-ink mt-1">Bodyshop Outcome Feedback Loop</h2>
+          <p className="text-xs text-ink-mute max-w-2xl mt-1">
+            Feed actual repair-shop final invoices and supplement data back into ClaimSight to detect model confidence drift and maintain high accuracy over time.
+          </p>
+        </div>
+        <CalibrationDashboard />
+      </section>
     </AppShell>
   );
 }
